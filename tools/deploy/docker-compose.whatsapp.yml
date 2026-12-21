@@ -1,0 +1,93 @@
+# WhatsApp da Pin Saúde — Evolution API (Baileys) + Postgres próprio.
+# Plano: docs/plano-whatsapp-pin-saude.md · Runbook: tools/deploy/whatsapp-runbook.md
+#
+# Fica FORA do network_mode: host dos outros containers de propósito: assim a porta só é
+# publicada em 127.0.0.1 (a Evolution nunca fica exposta à internet; quem fala com ela é o
+# Onboarding, no próprio servidor).
+#
+# Uso (na VPS):
+#   cd /home/pinsaude/infra
+#   docker compose -f docker-compose.whatsapp.yml up -d
+#
+# Variáveis (no mesmo /home/pinsaude/infra/.env dos serviços):
+#   WHATSAPP_EVOLUTION_API_KEY  chave forte (openssl rand -hex 32) — a mesma que o Onboarding usa
+#   WHATSAPP_DB_PASSWORD        senha do Postgres da Evolution
+#   WHATSAPP_SERVER_URL         opcional, default http://127.0.0.1:8095
+#
+# Versão fixada: a Evolution muda a API entre versões maiores e o protocolo do WhatsApp quebra
+# algumas vezes por ano. Atualizar a tag aqui, testar o QR Code e um envio, nunca usar "latest".
+
+services:
+  evolution-db:
+    image: postgres:16-alpine
+    container_name: pinsaude-evolution-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${WHATSAPP_DB_PASSWORD:?defina WHATSAPP_DB_PASSWORD no .env}
+    volumes:
+      - evolution_db:/var/lib/postgresql/data
+    networks: [whatsapp]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  evolution-api:
+    build: ./evolution   # 2.3.8 + correção do QR Code (copiar a pasta tools/deploy/evolution junto)
+    image: pinsaude/evolution-api:2.3.8-qr
+    container_name: pinsaude-evolution
+    restart: unless-stopped
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8095:8080"   # só localhost
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # webhook → Onboarding no host (porta 8185)
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: ${WHATSAPP_SERVER_URL:-http://127.0.0.1:8095}
+      AUTHENTICATION_API_KEY: ${WHATSAPP_EVOLUTION_API_KEY:?defina WHATSAPP_EVOLUTION_API_KEY no .env}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DEL_INSTANCE: "false"
+      LANGUAGE: pt-BR
+      LOG_LEVEL: ERROR,WARN,INFO
+      LOG_BAILEYS: error
+      TELEMETRY_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: Pin Saude
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      QRCODE_LIMIT: "30"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${WHATSAPP_DB_PASSWORD}@evolution-db:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: pinsaude
+      # Minimização de dados (LGPD): guarda só a instância/sessão. Mensagens, contatos e
+      # conversas não ficam na Evolution; o log do que foi enviado é onboarding.whatsapp_envios.
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      RABBITMQ_ENABLED: "false"
+      WEBSOCKET_ENABLED: "false"
+    volumes:
+      - evolution_instances:/evolution/instances   # sessão do WhatsApp: perder = reparear
+    networks: [whatsapp]
+    mem_limit: 512m
+
+networks:
+  whatsapp:
+
+volumes:
+  evolution_db:
+  evolution_instances:

@@ -21,6 +21,7 @@ import {
   Landmark,
   CalendarDays,
   PackageCheck,
+  MessageCircle,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -47,6 +48,11 @@ export interface NavItem {
   activeAlso?: string[]
   /** Tela ainda em construção: aparece no menu com a etiqueta "em breve". */
   soon?: boolean
+  /**
+   * Fora do catálogo de permissões e invisível para perfis customizados: só os papéis de
+   * `roles` acessam (ex.: WhatsApp — quem entra pode parear o WhatsApp da empresa).
+   */
+  somentePapeis?: boolean
 }
 
 /** Grupos do menu lateral, na ordem do ciclo do mês. Mesmas áreas do checklist de permissões. */
@@ -80,6 +86,7 @@ export const navItems: NavItem[] = [
   { to: '/repasses',               label: 'Repasses',               icon: Banknote,         roles: BACKOFFICE,                        end: true,  perm: 'perm_repasses',     area: 'Financeiro', soon: true },
   { to: '/financeiro/ledger',      label: 'Extrato Ledger',         icon: BookOpen,         roles: ['financeiro', 'gestao', 'contabil'], end: true, perm: 'perm_ledger',     area: 'Financeiro' },
   { to: '/gestao',                 label: 'Relatórios gerenciais',  icon: BarChart3,        roles: ['gestao'],                        end: true,  perm: 'perm_gestao',       area: 'Gestão', soon: true },
+  { to: '/whatsapp',               label: 'WhatsApp',               icon: MessageCircle,    roles: ['gestao'],                        end: true,  area: 'Gestão', somentePapeis: true },
   { to: '/usuarios',               label: 'Usuários e perfis',      icon: Users,            roles: ['gestao'],                        end: true,  perm: 'perm_usuarios',     area: 'Gestão' },
 ]
 

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WhatsApp da Pin Saúde</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fb;padding:32px 16px;">
+  <tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+
+      <tr>
+        <td style="background:#02A9F7;padding:28px 40px;text-align:center;">
+          <p style="margin:0;font-size:24px;font-weight:900;color:#ffffff;">Pin Saúde</p>
+          <p style="margin:6px 0 0;font-size:12px;color:#BAE9FF;letter-spacing:2px;text-transform:uppercase;">WhatsApp</p>
+        </td>
+      </tr>
+
+      <!-- Teste -->
+      <tr th:if="${teste}">
+        <td style="background:#f0fdf4;border-bottom:3px solid #22c55e;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:17px;font-weight:700;color:#15803d;">✅ E-mail de teste recebido</p>
+        </td>
+      </tr>
+      <tr th:if="${teste}">
+        <td style="padding:32px 40px;">
+          <p style="margin:0 0 12px;font-size:15px;color:#4a4a6a;line-height:1.6;">
+            Este endereço está cadastrado para receber o aviso quando o WhatsApp da Pin Saúde se desconectar.
+            Nada a fazer agora.
+          </p>
+          <p style="margin:0;font-size:13px;color:#888;">Enviado por <span th:text="${usuario}">usuário</span>.</p>
+        </td>
+      </tr>
+
+      <!-- Alerta -->
+      <tr th:unless="${teste}">
+        <td style="background:#fff7ed;border-bottom:3px solid #f59e0b;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:17px;font-weight:700;color:#b45309;" th:text="${titulo}">⚠️ WhatsApp desconectado</p>
+        </td>
+      </tr>
+      <tr th:unless="${teste}">
+        <td style="padding:32px 40px 16px;">
+          <p style="margin:0 0 16px;font-size:15px;color:#4a4a6a;line-height:1.6;" th:text="${mensagem}">
+            O WhatsApp da Pin Saúde não está conectado. As mensagens aos médicos não estão saindo.
+          </p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0faff;border-radius:8px;margin-bottom:24px;">
+            <tr><td style="padding:16px 20px;font-size:14px;color:#0069A0;line-height:1.8;">
+              Estado da conexão: <strong th:text="${estado}">close</strong><br/>
+              Número oficial: <strong th:text="${numeroOficial}">-</strong><br/>
+              Número conectado: <strong th:text="${numeroConectado}">-</strong>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 8px;font-size:14px;color:#4a4a6a;line-height:1.6;">
+            <strong>Como resolver:</strong> abra a tela de WhatsApp, clique em <em>Gerar QR Code</em> e escaneie com o
+            celular do chip da Pin (WhatsApp → Aparelhos conectados → Conectar um aparelho).
+          </p>
+          <p style="margin:0 0 24px;font-size:13px;color:#888;line-height:1.6;">
+            Lembrete: o celular do chip precisa ficar ligado e com internet; após cerca de 14 dias offline o WhatsApp
+            desconecta todos os aparelhos pareados.
+          </p>
+          <table cellpadding="0" cellspacing="0" style="margin:0 0 8px;">
+            <tr>
+              <td style="background:#02A9F7;border-radius:8px;">
+                <a th:href="${telaUrl}" href="#"
+                   style="display:inline-block;padding:12px 28px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">
+                  Abrir a tela de WhatsApp →
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="background:#f8faff;border-top:1px solid #e8edf5;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#aaa;">Pin Saúde — aviso automático (no máximo um por dia pela verificação diária)</p>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

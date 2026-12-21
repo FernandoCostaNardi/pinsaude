@@ -26,7 +26,8 @@ public class EmailTemplateService {
         "NOTA_FISCAL_EMITIDA",    "email/nota-fiscal-emitida",
         "ALERTA_TETO_FISCAL",     "email/alerta-teto-fiscal",
         "REPASSE_EFETUADO",       "email/repasse-efetuado",
-        "CANDIDATURA_RECEBIDA",   "email/candidatura-recebida"
+        "CANDIDATURA_RECEBIDA",   "email/candidatura-recebida",
+        "WHATSAPP_ALERTA",        "email/whatsapp-alerta"
     );
 
     private final JavaMailSender mailSender;
@@ -42,16 +43,25 @@ public class EmailTemplateService {
         this.emailFrom      = emailFrom;
     }
 
+    /** Envia e devolve true se o servidor de e-mail aceitou (usado pelo "Enviar e-mail de teste"). */
+    public boolean enviarConfirmando(EmailEnvioMessage message) {
+        return enviarInterno(message);
+    }
+
     public void enviar(EmailEnvioMessage message) {
+        enviarInterno(message);
+    }
+
+    private boolean enviarInterno(EmailEnvioMessage message) {
         String destinatario = message.destinatario();
         if (destinatario == null || destinatario.isBlank()) {
             log.warn("E-mail sem destinatário — tipo={}", message.tipo());
-            return;
+            return false;
         }
         String template = TIPO_TEMPLATE.get(message.tipo());
         if (template == null) {
             log.warn("Template não encontrado para tipo={}", message.tipo());
-            return;
+            return false;
         }
         try {
             Context ctx = new Context(Locale.forLanguageTag("pt-BR"));
@@ -72,8 +82,10 @@ public class EmailTemplateService {
             mailSender.send(mime);
             log.info("E-mail enviado: tipo={} destinatario={} copias={}",
                 message.tipo(), destinatario, copias.length == 0 ? "-" : String.join(",", copias));
+            return true;
         } catch (Exception e) {
             log.error("Falha ao enviar e-mail: tipo={} dest={}", message.tipo(), destinatario, e);
+            return false;
         }
     }
 }

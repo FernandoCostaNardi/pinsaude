@@ -6,6 +6,9 @@ O que entra em cada execução (mesmo modelo do Full Watches, FW-00.32):
   keycloak_<ts>.dump   pg_dump -Fc do banco do Keycloak
   minio_<ts>.tar.gz    diretório de dados do container pinsaude-minio
                        (documentos de médicos/empresas, frequências assinadas)
+  whatsapp_<ts>.tar.gz sessão do WhatsApp (volume /evolution/instances) + dump do
+                       Postgres da Evolution — só se o container pinsaude-evolution
+                       existir. Sem isso, perder o servidor = reparear o QR Code.
   config_<ts>.tar.gz   configuração de produção COM segredos (infra/.env,
                        application-prod.yml, units systemd, nginx, certificados).
                        Sem isso, restaurar exige recriar toda credencial à mão —
@@ -56,6 +59,9 @@ RETENTION_DAYS = 30
 
 MINIO_CONTAINER = "pinsaude-minio"
 MINIO_DATA_DEST = "/data"  # caminho do volume dentro do container
+WHATSAPP_CONTAINER = "pinsaude-evolution"
+WHATSAPP_DB_CONTAINER = "pinsaude-evolution-db"
+WHATSAPP_INSTANCES_DEST = "/evolution/instances"
 # Caminhos de configuração; os que não existirem no host são ignorados
 # (cada VPS tem um layout ligeiramente diferente). Precisa existir ao menos um.
 CONFIG_PATHS = [
@@ -139,6 +145,44 @@ def backup_minio() -> str:
         raise RuntimeError(f"tar do MinIO falhou: {result.stderr.strip()}")
     os.chmod(filepath, 0o600)
     return filepath
+
+
+def _container_existe(nome: str) -> bool:
+    result = subprocess.run(["docker", "inspect", nome], capture_output=True, text=True)
+    return result.returncode == 0
+
+
+def backup_whatsapp():
+    """Sessão do WhatsApp + banco da Evolution num tar só. None se o WhatsApp não estiver instalado."""
+    if not _container_existe(WHATSAPP_CONTAINER):
+        return None
+    _prepare_backup_dir()
+    ts = _timestamp()
+    tmp = os.path.join(BACKUP_DIR, f"whatsapp_{ts}")
+    os.makedirs(tmp, exist_ok=True)
+    try:
+        dump = os.path.join(tmp, "evolution.dump")
+        with open(dump, "wb") as out:
+            r = subprocess.run(
+                ["docker", "exec", WHATSAPP_DB_CONTAINER, "pg_dump", "-U", "evolution", "-Fc", "evolution"],
+                stdout=out, stderr=subprocess.PIPE,
+            )
+        if r.returncode != 0:
+            raise RuntimeError(f"pg_dump da Evolution falhou: {r.stderr.decode(errors='replace').strip()}")
+        r = subprocess.run(
+            ["docker", "cp", f"{WHATSAPP_CONTAINER}:{WHATSAPP_INSTANCES_DEST}", os.path.join(tmp, "instances")],
+            capture_output=True, text=True,
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"cópia da sessão do WhatsApp falhou: {r.stderr.strip()}")
+        filepath = f"{tmp}.tar.gz"
+        r = subprocess.run(["tar", "-czf", filepath, "-C", tmp, "."], capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            raise RuntimeError(f"tar do WhatsApp falhou: {r.stderr.strip()}")
+        os.chmod(filepath, 0o600)  # a sessão dá acesso ao WhatsApp da empresa
+        return filepath
+    finally:
+        subprocess.run(["rm", "-rf", tmp])
 
 
 def backup_config() -> str:
@@ -320,6 +364,11 @@ def main():
             _registrar(resultados, db, dump_database(db))
         print("[backup] Empacotando dados do MinIO...")
         _registrar(resultados, "minio", backup_minio())
+        whatsapp = backup_whatsapp()
+        if whatsapp:
+            total += 1
+            print("[backup] Sessão do WhatsApp empacotada.")
+            _registrar(resultados, "whatsapp", whatsapp)
         print("[backup] Empacotando configuração...")
         _registrar(resultados, "config", backup_config())
         cleanup_old_backups()

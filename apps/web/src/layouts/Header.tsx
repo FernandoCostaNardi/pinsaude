@@ -16,6 +16,7 @@ const PAGE_NAMES: Record<string, string> = {
   '/conciliacao': 'Conciliação',
   '/gestao':      'Gestão',
   '/usuarios':    'Usuários',
+  '/whatsapp':    'WhatsApp',
   '/portal/extrato':       'Extrato',
   '/portal/producao/nova': 'Informar Produção',
   '/portal/frequencias':   'Frequências',

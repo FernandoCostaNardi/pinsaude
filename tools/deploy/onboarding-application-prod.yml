@@ -23,6 +23,15 @@ spring:
 server:
   port: 8185
 
+# WhatsApp (Evolution API em tools/deploy/whatsapp/, escutando só em 127.0.0.1:8095).
+# Valores vêm do .env; sem WHATSAPP_ENABLED=true as telas mostram "não configurado".
+whatsapp:
+  enabled: ${WHATSAPP_ENABLED:false}
+  evolution-url: ${WHATSAPP_EVOLUTION_URL:http://127.0.0.1:8095}
+  api-key: ${WHATSAPP_EVOLUTION_API_KEY:}
+  webhook-url: ${WHATSAPP_WEBHOOK_URL:http://host.docker.internal:8185/api/onboarding/webhooks/whatsapp}
+  webhook-token: ${WHATSAPP_WEBHOOK_TOKEN:}
+
 management:
   endpoints:
     web:

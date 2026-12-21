@@ -57,3 +57,13 @@ RABBITMQ_PASSWORD=TROCAR_POR_SENHA_FORTE
 NFSE_ENABLED=false
 NFSE_API_TOKEN=
 NFSE_BASE_URL=https://api.plugnotas.com.br
+
+# WhatsApp — Evolution API (tools/deploy/docker-compose.whatsapp.yml, runbook em
+# tools/deploy/whatsapp-runbook.md). Deixe WHATSAPP_ENABLED=false até o chip estar aquecido.
+WHATSAPP_ENABLED=false
+WHATSAPP_EVOLUTION_URL=http://127.0.0.1:8095
+WHATSAPP_EVOLUTION_API_KEY=TROCAR_POR_CHAVE_FORTE_openssl_rand_hex_32
+WHATSAPP_DB_PASSWORD=TROCAR_POR_SENHA_FORTE
+# Segredo do webhook CONNECTION_UPDATE (Evolution → Onboarding). openssl rand -hex 24
+WHATSAPP_WEBHOOK_TOKEN=TROCAR_POR_SEGREDO_FORTE
+WHATSAPP_WEBHOOK_URL=http://host.docker.internal:8185/api/onboarding/webhooks/whatsapp

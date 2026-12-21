@@ -25,6 +25,7 @@ function resolveVisibleItemsPorPerfilCustomizado(
   const permissoes = new Set(perfil?.permissoes ?? [])
   return navItems.filter(item => {
     if (item.roles.includes('medico')) return false
+    if (item.somentePapeis) return false
     if (!item.perm) return true
     return permissoes.has(item.perm)
   })

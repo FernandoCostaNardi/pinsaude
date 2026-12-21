@@ -8188,3 +8188,42 @@ participação: `bruto − ROUND(bruto × taxa_pin_pct)`. Produção legada sem 
 
 - **Branch:** `feature/pinsaude-<numero>`
 - **Commit:** `#PINSAUDE-<NUMERO> - <descrição em português>`
+
+---
+
+## WhatsApp pela Evolution API (WPP-01)
+
+Envio de WhatsApp não oficial (Evolution API v2.3.8 sobre Baileys), no serviço **Onboarding**,
+pacote `whatsapp`. Runbook: `tools/deploy/whatsapp-runbook.md`.
+
+- **Função única de envio:** `EvolutionApiClient.enviarWhatsApp(telefone, texto)`. Sempre manda a
+  arte `resources/whatsapp/banner-pinsaude.png` (logo) com o texto como legenda (`/message/sendMedia`).
+  Trocar para a Cloud API oficial = mudar só o corpo dessa função.
+- **Ponto único para o médico:** `WhatsappService.enviar(medicoId, WhatsappModelo, extras, usuario)`:
+  exige opt-in (`onboarding.whatsapp_optin`, aceito=true), celular válido (`Telefone.normalizar` →
+  `55DDNNNNNNNNN`), checa `connectionState` antes, passa pelo `WhatsappRitmo` (um envio por vez,
+  3–8 s aleatórios entre envios, teto por minuto → 429) e grava cada tentativa em
+  `onboarding.whatsapp_envios` (ENVIADO | FALHA | DESCONECTADO). Não é `@Transactional` de propósito:
+  o log fica mesmo quando o envio falha. Novos avisos (nota emitida, repasse) = nova constante em
+  `WhatsappModelo` + chamada a esse método. Nunca dado de paciente no texto.
+- **Rotas:** `/api/medicos/{id}/whatsapp` (GET painel, PUT `/optin`, POST `/enviar`) para
+  gestao/operacao/perm_medicos; `/api/onboarding/whatsapp/*` (status, conectar → QR base64,
+  desconectar, config, config/email-teste) **só gestão**; webhook público
+  `/api/onboarding/webhooks/whatsapp` validado pelo header `x-pinsaude-webhook-token`.
+- **Configuração global** em `onboarding.whatsapp_config` (registro único id=1, sem RLS): número
+  oficial (conferência contra o `ownerJid` pareado; compara ignorando o 9º dígito) e e-mails de alerta.
+- **Alerta de queda por e-mail** (template `email/whatsapp-alerta.html`, tipo `WHATSAPP_ALERTA`):
+  webhook `CONNECTION_UPDATE` (só quando uma conexão aberta cai; no máximo 1 por hora; QR expirado e "connecting" não alertam) + `@Scheduled` às 8h
+  São Paulo (no máximo 1 por dia; também avisa número divergente). Desconectar pela tela não alerta no dia.
+- **Ligar/desligar:** `whatsapp.enabled` + `whatsapp.api-key` (`WHATSAPP_ENABLED`,
+  `WHATSAPP_EVOLUTION_API_KEY`). Sem os dois, rotas respondem 503 e as telas mostram "não configurado".
+- **Infra:** Evolution só em `127.0.0.1:8095`, com Postgres próprio; em prod fora do
+  `network_mode: host` (`tools/deploy/docker-compose.whatsapp.yml`); local com
+  `docker compose --profile whatsapp up -d`. Evolution não guarda mensagens/contatos/chats
+  (`DATABASE_SAVE_DATA_*=false`).
+- **Imagem própria da Evolution** (`tools/deploy/evolution`): 2.3.8 + correção do Baileys PR #3020. Sem ela o
+  QR aparece mas o celular diz que expirou (`companion_reg_refresh` ignorado). A 2.4.0 já corrige, mas exige licença.
+  O QR muda a cada ~45 s e após a leitura: a tela busca o atual a cada 3 s enquanto o estado é `connecting`.
+- **Front:** tela `/whatsapp` (menu Gestão, `somentePapeis: true` no `menuCatalog` = invisível para
+  perfis customizados) e aba WhatsApp no `MedicoPerfilPage` (`WhatsappMedicoSection`, prévia com
+  `WhatsappPreview` e `/public/whatsapp-banner.png`).
