@@ -145,7 +145,8 @@ services:
       retries: 5
 
   evolution-api:
-    image: evoapicloud/evolution-api:v2.3.7
+    build: ./tools/deploy/evolution   # 2.3.8 + correção do QR Code
+    image: pinsaude/evolution-api:2.3.8-qr
     container_name: pinsaude-evolution
     profiles: [whatsapp]
     depends_on:

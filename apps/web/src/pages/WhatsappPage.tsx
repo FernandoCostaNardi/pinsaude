@@ -65,7 +65,8 @@ export function WhatsappPage() {
     })()
   }, [carregarStatus])
 
-  // Enquanto o QR está na tela: contador e consulta ao status a cada 3 s.
+  // Enquanto o QR está na tela: a cada 3 s consulta o status e busca o QR atual, porque o WhatsApp
+  // troca o código a cada ~45 s e também logo depois da leitura. O contador só zera se a busca parar de responder.
   useEffect(() => {
     if (!qr?.qrcode) return
     qrAtivo.current = true
@@ -79,6 +80,12 @@ export function WhatsappPage() {
           setQr(null)
           setAviso('WhatsApp conectado.')
           if (s.numeroConectado && s.numeroConectado !== s.numeroOficial) setSugerirOficial(s.numeroConectado)
+        } else if (s.estado === 'connecting' && qrAtivo.current) {
+          // Só em "connecting": em "close" o conectar abriria uma segunda conexão no meio do pareamento.
+          const atual = await whatsappAdminApi.conectar()
+          if (!atual.qrcode || !qrAtivo.current) return
+          if (atual.qrcode === qr.qrcode) setRestante(atual.expiraEmSegundos)
+          else setQr(atual)
         }
       } catch { /* mantém o QR na tela; a próxima consulta tenta de novo */ }
     }, 3000)
@@ -249,9 +256,9 @@ export function WhatsappPage() {
                   <li>Toque em <strong>Aparelhos conectados</strong></li>
                   <li>Toque em <strong>Conectar um aparelho</strong> e aponte para o código</li>
                 </ol>
-                <p className={restante <= 10 ? 'text-red-600 font-semibold' : ''}>
+                <p className={restante === 0 ? 'text-red-600 font-semibold' : ''}>
                   {restante > 0
-                    ? `Este código expira em ${restante} s. A tela muda sozinha quando conectar.`
+                    ? 'O código se atualiza sozinho. Se o celular recusar, espere ele mudar e leia de novo.'
                     : 'O código expirou. Gere um novo.'}
                 </p>
                 {restante > 0 && (

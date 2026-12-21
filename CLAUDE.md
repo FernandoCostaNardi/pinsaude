@@ -8193,7 +8193,7 @@ participação: `bruto − ROUND(bruto × taxa_pin_pct)`. Produção legada sem 
 
 ## WhatsApp pela Evolution API (WPP-01)
 
-Envio de WhatsApp não oficial (Evolution API v2.3.7 sobre Baileys), no serviço **Onboarding**,
+Envio de WhatsApp não oficial (Evolution API v2.3.8 sobre Baileys), no serviço **Onboarding**,
 pacote `whatsapp`. Runbook: `tools/deploy/whatsapp-runbook.md`.
 
 - **Função única de envio:** `EvolutionApiClient.enviarWhatsApp(telefone, texto)`. Sempre manda a
@@ -8221,6 +8221,9 @@ pacote `whatsapp`. Runbook: `tools/deploy/whatsapp-runbook.md`.
   `network_mode: host` (`tools/deploy/docker-compose.whatsapp.yml`); local com
   `docker compose --profile whatsapp up -d`. Evolution não guarda mensagens/contatos/chats
   (`DATABASE_SAVE_DATA_*=false`).
+- **Imagem própria da Evolution** (`tools/deploy/evolution`): 2.3.8 + correção do Baileys PR #3020. Sem ela o
+  QR aparece mas o celular diz que expirou (`companion_reg_refresh` ignorado). A 2.4.0 já corrige, mas exige licença.
+  O QR muda a cada ~45 s e após a leitura: a tela busca o atual a cada 3 s enquanto o estado é `connecting`.
 - **Front:** tela `/whatsapp` (menu Gestão, `somentePapeis: true` no `menuCatalog` = invisível para
   perfis customizados) e aba WhatsApp no `MedicoPerfilPage` (`WhatsappMedicoSection`, prévia com
   `WhatsappPreview` e `/public/whatsapp-banner.png`).

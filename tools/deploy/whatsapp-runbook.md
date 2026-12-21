@@ -8,7 +8,7 @@ Por isso: chip dedicado, aquecido, opt-in do médico, envio individual por cliqu
 
 | Peça | Onde |
 |---|---|
-| Evolution API v2.3.7 + Postgres próprio | `tools/deploy/docker-compose.whatsapp.yml` (prod) · perfil `whatsapp` no `docker-compose.yml` (local) |
+| Evolution API v2.3.8 com correção do QR (`tools/deploy/evolution`) + Postgres próprio | `tools/deploy/docker-compose.whatsapp.yml` (prod) · perfil `whatsapp` no `docker-compose.yml` (local) |
 | Porta | `127.0.0.1:8095` (nunca exposta à internet) |
 | Backend | serviço Onboarding, pacote `whatsapp` (migration V26) |
 | Tela de administração | `/whatsapp` (só perfil gestão) |
@@ -29,9 +29,9 @@ Por isso: chip dedicado, aquecido, opt-in do médico, envio individual por cliqu
    WHATSAPP_WEBHOOK_URL=http://host.docker.internal:8185/api/onboarding/webhooks/whatsapp
    ```
    Deixe `WHATSAPP_ENABLED=false` enquanto o chip estiver aquecendo (1–2 semanas de uso manual).
-2. Copiar `tools/deploy/docker-compose.whatsapp.yml` para `/home/pinsaude/infra/` e subir:
+2. Copiar `tools/deploy/docker-compose.whatsapp.yml` e a pasta `tools/deploy/evolution` para `/home/pinsaude/infra/` e subir:
    ```
-   cd /home/pinsaude/infra && docker compose -f docker-compose.whatsapp.yml up -d
+   cd /home/pinsaude/infra && docker compose -f docker-compose.whatsapp.yml up -d --build
    docker logs -f pinsaude-evolution     # esperar "HTTP - ON: 8080"
    curl -s http://127.0.0.1:8095/ | head  # responde com a versão
    ```
@@ -59,7 +59,7 @@ E-mails de alerta caem no Mailhog (http://localhost:8025).
 
 1. Abrir `/whatsapp`. Tarja vermelha = desconectado.
 2. **Gerar QR Code**, escanear (WhatsApp → Aparelhos conectados → Conectar um aparelho).
-   O código vence em ~40 s; use **Gerar novo QR Code** se expirar.
+   O código se atualiza sozinho na tela; se o celular recusar, espere ele mudar e leia de novo.
 3. Se a tarja amarela "número conectado não é o oficial" aparecer, foi pareado o celular errado:
    **Desconectar** e escanear com o chip certo.
 4. Tarja "Serviço de WhatsApp fora do ar": `docker ps | grep evolution`; `docker compose -f docker-compose.whatsapp.yml up -d`;
@@ -78,8 +78,8 @@ E-mails de alerta caem no Mailhog (http://localhost:8025).
 
 ## Atualizar a Evolution
 
-Protocolo do WhatsApp muda algumas vezes por ano. Trocar a tag em `docker-compose.whatsapp.yml`
-(nunca `latest`), `docker compose ... pull && up -d`, conferir QR Code e um envio de teste.
+Protocolo do WhatsApp muda algumas vezes por ano. Trocar a tag no `FROM` de `evolution/Dockerfile` e em
+`docker-compose.whatsapp.yml` (nunca `latest`), `docker compose ... up -d --build`, conferir QR Code e um envio de teste.
 Os nomes das rotas usadas estão em `EvolutionApiClient` e no teste `EvolutionApiClientTest`.
 
 ## Cuidados que não são opcionais

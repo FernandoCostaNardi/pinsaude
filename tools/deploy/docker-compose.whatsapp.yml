@@ -37,7 +37,8 @@ services:
       retries: 5
 
   evolution-api:
-    image: evoapicloud/evolution-api:v2.3.7
+    build: ./evolution   # 2.3.8 + correção do QR Code (copiar a pasta tools/deploy/evolution junto)
+    image: pinsaude/evolution-api:2.3.8-qr
     container_name: pinsaude-evolution
     restart: unless-stopped
     depends_on:
