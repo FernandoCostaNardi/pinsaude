@@ -174,7 +174,8 @@ public class EvolutionApiClient {
         var body = new LinkedHashMap<String, Object>();
         body.put("instanceName", props.getInstancia());
         body.put("integration", "WHATSAPP-BAILEYS");
-        body.put("qrcode", true);
+        // false: com true a Evolution espera ~5 s antes de responder e estoura o timeout; o QR vem do /instance/connect.
+        body.put("qrcode", false);
         // Minimização de dados (LGPD): a instância não lê mensagens recebidas nem fica "online".
         body.put("readMessages", false);
         body.put("alwaysOnline", false);

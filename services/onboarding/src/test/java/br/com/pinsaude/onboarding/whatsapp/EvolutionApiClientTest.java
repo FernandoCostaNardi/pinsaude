@@ -89,6 +89,7 @@ class EvolutionApiClientTest {
         wm.verify(postRequestedFor(urlEqualTo("/instance/create"))
             .withRequestBody(matchingJsonPath("$.instanceName", equalTo("pinsaude")))
             .withRequestBody(matchingJsonPath("$.integration", equalTo("WHATSAPP-BAILEYS")))
+            .withRequestBody(matchingJsonPath("$.qrcode", equalTo("false")))
             .withRequestBody(matchingJsonPath("$.webhook.events[0]", equalTo("CONNECTION_UPDATE")))
             .withRequestBody(matchingJsonPath("$.webhook.headers.x-pinsaude-webhook-token", equalTo("tok"))));
     }
