@@ -8213,7 +8213,7 @@ pacote `whatsapp`. Runbook: `tools/deploy/whatsapp-runbook.md`.
 - **Configuração global** em `onboarding.whatsapp_config` (registro único id=1, sem RLS): número
   oficial (conferência contra o `ownerJid` pareado; compara ignorando o 9º dígito) e e-mails de alerta.
 - **Alerta de queda por e-mail** (template `email/whatsapp-alerta.html`, tipo `WHATSAPP_ALERTA`):
-  webhook `CONNECTION_UPDATE` (no máximo 1 por hora; "connecting" não alerta) + `@Scheduled` às 8h
+  webhook `CONNECTION_UPDATE` (só quando uma conexão aberta cai; no máximo 1 por hora; QR expirado e "connecting" não alertam) + `@Scheduled` às 8h
   São Paulo (no máximo 1 por dia; também avisa número divergente). Desconectar pela tela não alerta no dia.
 - **Ligar/desligar:** `whatsapp.enabled` + `whatsapp.api-key` (`WHATSAPP_ENABLED`,
   `WHATSAPP_EVOLUTION_API_KEY`). Sem os dois, rotas respondem 503 e as telas mostram "não configurado".

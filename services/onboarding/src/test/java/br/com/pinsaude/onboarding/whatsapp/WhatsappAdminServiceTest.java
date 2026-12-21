@@ -59,11 +59,44 @@ class WhatsappAdminServiceTest {
     }
 
     @Test
-    void webhookReconectandoOuJaForaNaoAlerta() {
+    void webhookReconectandoNaoAlerta() {
         cfg.setUltimoEstado("open");
         service.tratarWebhook(evento("connecting"));
-        cfg.setUltimoEstado("close");
+        service.tratarWebhook(evento("open"));
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void qrExpiradoSemPareamentoNaoAlerta() {
+        cfg.setUltimoEstado("inexistente");
+        for (String estado : new String[]{"connecting", "close", "connecting", "close"}) {
+            service.tratarWebhook(evento(estado));
+        }
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void quedaQuePassaPorConnectingAlertaUmaVez() {
+        for (String estado : new String[]{"open", "connecting", "close", "connecting", "close"}) {
+            service.tratarWebhook(evento(estado));
+        }
+        verify(email, times(1)).enviar(any());
+    }
+
+    @Test
+    void quedaVistaAntesPelaTelaAindaAlertaNoWebhook() {
+        cfg.setUltimoEstado("open");
+        when(evolution.estado()).thenReturn("close");
+        service.status();
         service.tratarWebhook(evento("close"));
+        verify(email, times(1)).enviar(any());
+    }
+
+    @Test
+    void webhookDuranteDesconexaoPelaTelaNaoAlerta() {
+        cfg.setUltimoEstado("open");
+        doAnswer(inv -> { service.tratarWebhook(evento("close")); return null; }).when(evolution).desconectar();
+        service.desconectar();
         verifyNoInteractions(email);
     }
 

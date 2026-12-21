@@ -40,6 +40,12 @@ public class WhatsappAdminService {
     private final WhatsappEnvioRepository envioRepo;
     private final EmailTemplateService email;
     private final String baseUrl;
+    /**
+     * O número estava conectado e a queda ainda não foi tratada. Sobrevive ao "connecting" que vem antes do "close".
+     * shortcut: fica em memória (null = ainda não sabemos, usa o último estado do banco); se o serviço reiniciar
+     * no meio de uma reconexão, quem avisa é a verificação das 8h.
+     */
+    private volatile Boolean estavaAberto;
 
     public WhatsappAdminService(WhatsappProperties props, EvolutionApiClient evolution,
                                 WhatsappConfigRepository configRepo, WhatsappEnvioRepository envioRepo,
@@ -88,6 +94,7 @@ public class WhatsappAdminService {
     @Transactional
     public void desconectar() {
         exigirConfigurado();
+        estavaAberto = false; // antes do logout: o webhook "close" pode chegar durante a chamada
         evolution.desconectar();
         WhatsappConfig cfg = config();
         registrarEstado(cfg, "close");
@@ -148,7 +155,7 @@ public class WhatsappAdminService {
 
     // ─── Monitoramento ────────────────────────────────────────────────────────
 
-    /** Evento CONNECTION_UPDATE da Evolution. Alerta na hora em que a conexão cai. */
+    /** Evento CONNECTION_UPDATE da Evolution. Alerta só quando uma conexão aberta cai (QR expirado não é queda). */
     @Transactional
     public void tratarWebhook(Map<String, Object> payload) {
         Object evento = payload.get("event");
@@ -164,12 +171,12 @@ public class WhatsappAdminService {
         registrarEstado(cfg, estado);
         log.info("WhatsApp CONNECTION_UPDATE: {} → {}", anterior, estado);
 
-        boolean caiu = !EvolutionApiClient.ABERTO.equals(estado) && !"connecting".equals(estado);
-        boolean jaEstavaFora = anterior != null && !EvolutionApiClient.ABERTO.equals(anterior)
-            && !"connecting".equals(anterior);
+        if (EvolutionApiClient.ABERTO.equals(estado) || "connecting".equals(estado)) return;
+        boolean caiu = estavaAberto;
+        estavaAberto = false;
         OffsetDateTime ultimo = cfg.getUltimoAlertaEm();
         boolean alertouAgora = ultimo != null && Duration.between(ultimo, OffsetDateTime.now()).compareTo(INTERVALO_ALERTA_WEBHOOK) < 0;
-        if (caiu && !jaEstavaFora && !alertouAgora) {
+        if (caiu && !alertouAgora) {
             alertar(cfg, estado, null, "⚠️ WhatsApp da Pin Saúde desconectou",
                 "A conexão do WhatsApp da Pin Saúde acabou de cair. As mensagens aos médicos não estão saindo até alguém escanear o QR Code de novo.");
         }
@@ -227,6 +234,8 @@ public class WhatsappAdminService {
     // ─── Apoio ────────────────────────────────────────────────────────────────
 
     private void registrarEstado(WhatsappConfig cfg, String estado) {
+        if (EvolutionApiClient.ABERTO.equals(estado)) estavaAberto = true;
+        else if (estavaAberto == null) estavaAberto = EvolutionApiClient.ABERTO.equals(cfg.getUltimoEstado());
         if (!Objects.equals(cfg.getUltimoEstado(), estado)) {
             cfg.setUltimoEstado(estado);
             cfg.setUltimoEstadoEm(OffsetDateTime.now());
