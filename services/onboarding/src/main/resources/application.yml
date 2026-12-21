@@ -67,6 +67,22 @@ clicksign:
   access-token: ${CLICKSIGN_ACCESS_TOKEN:}
   template-key: ${CLICKSIGN_TEMPLATE_KEY:}
 
+# WhatsApp pela Evolution API (docs do plano: Evolution só em 127.0.0.1, chave só no backend).
+# Desligado por padrão: sem a chave, as telas mostram "WhatsApp não configurado".
+whatsapp:
+  enabled: ${WHATSAPP_ENABLED:false}
+  evolution-url: ${WHATSAPP_EVOLUTION_URL:http://127.0.0.1:8095}
+  api-key: ${WHATSAPP_EVOLUTION_API_KEY:}
+  instancia: ${WHATSAPP_INSTANCIA:pinsaude}
+  # Webhook CONNECTION_UPDATE: URL que a Evolution (no Docker) usa para chamar este serviço.
+  webhook-url: ${WHATSAPP_WEBHOOK_URL:}
+  webhook-token: ${WHATSAPP_WEBHOOK_TOKEN:}
+  intervalo-min-segundos: ${WHATSAPP_INTERVALO_MIN:3}
+  intervalo-max-segundos: ${WHATSAPP_INTERVALO_MAX:8}
+  max-por-minuto: ${WHATSAPP_MAX_POR_MINUTO:6}
+  timeout-segundos: 5
+  cron-verificacao: "0 0 8 * * *"
+
 keycloak:
   admin:
     server-url: ${KEYCLOAK_URL:http://localhost:8080}

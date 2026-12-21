@@ -4,7 +4,7 @@ import {
   ArrowLeft, Pencil, UserCheck, UserX, FileText,
   User, Building2, CreditCard, Clock, CheckCircle2,
   XCircle, Mail, Send, Landmark,
-  Award, GraduationCap, Home, BookOpen, Hospital,
+  Award, GraduationCap, Home, BookOpen, Hospital, MessageCircle,
 } from 'lucide-react'
 import { Button, Spinner, Alert } from '@pinsaude/ui'
 import {
@@ -19,6 +19,7 @@ import { MedicoInativarModal } from '../components/MedicoInativarModal'
 import { DocumentosModal } from '../components/DocumentosModal'
 import { ChecklistEditor } from '../components/ChecklistEditor'
 import { ContasBancariasSection } from '../components/ContasBancariasSection'
+import { WhatsappMedicoSection } from '../components/WhatsappMedicoSection'
 import { formatCpf } from '../utils/cpf'
 import { formatCnpj } from '../utils/cnpj'
 import { useAuth } from '../auth/useAuth'
@@ -131,7 +132,7 @@ function InfoRow({ label, value }: { label: ReactNode; value?: string | null }) 
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 
-type Tab = 'dados' | 'bancarios' | 'documentos' | 'onboarding' | 'historico' | 'taxa-pin'
+type Tab = 'dados' | 'bancarios' | 'documentos' | 'onboarding' | 'historico' | 'taxa-pin' | 'whatsapp'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -143,6 +144,8 @@ export function MedicoPerfilPage() {
   const isGestao   = user?.realm_access?.roles.includes('gestao') ?? false
   const isOperacao = user?.realm_access?.roles.includes('operacao') ?? false
   const canEdit    = isGestao || isOperacao
+  // Mesmos perfis do backend (/api/medicos/{id}/whatsapp): gestão, operação ou perm_medicos.
+  const podeWhatsapp = canEdit || (user?.realm_access?.roles.includes('perm_medicos') ?? false)
 
   const [medico,    setMedico]    = useState<Medico | null>(null)
   const [empresa,   setEmpresa]   = useState<Empresa | null>(null)
@@ -481,6 +484,7 @@ export function MedicoPerfilPage() {
             { key: 'documentos',  label: 'Documentos',      Icon: FileText },
             { key: 'onboarding',  label: 'Onboarding',      Icon: Send },
             { key: 'taxa-pin',    label: 'Taxa Pin',         Icon: Landmark },
+            ...(podeWhatsapp ? [{ key: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle }] : []),
             { key: 'historico',   label: 'Histórico',       Icon: Clock },
           ] as { key: Tab; label: string; Icon: React.ElementType }[]).map(({ key, label, Icon }) => (
             <button
@@ -1050,6 +1054,11 @@ export function MedicoPerfilPage() {
               </div>
             )}
           </div>
+        )}
+
+        {/* ── WhatsApp ── */}
+        {tab === 'whatsapp' && id && podeWhatsapp && (
+          <WhatsappMedicoSection medicoId={id} canEdit={podeWhatsapp} />
         )}
 
         {/* ── Histórico ── */}

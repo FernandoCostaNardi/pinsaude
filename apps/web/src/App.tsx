@@ -28,6 +28,7 @@ import { LedgerExtratoPage }         from './pages/LedgerExtratoPage'
 import { FrequenciasPage }           from './pages/FrequenciasPage'
 import { PortalFrequenciaPage }      from './pages/PortalFrequenciaPage'
 import { FechamentoPage }            from './pages/FechamentoPage'
+import { WhatsappPage }              from './pages/WhatsappPage'
 
 /** Médico não tem dashboard: a tela inicial do portal é o Extrato. */
 function HomePage() {
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="/conciliacao/upload"    element={<ConciliacaoUploadPage />} />
             <Route path="/conciliacao/caixa"     element={<PosicaoCaixaPage />} />
             <Route path="/financeiro/ledger"     element={<LedgerExtratoPage />} />
+            <Route path="/whatsapp"    element={<WhatsappPage />} />
             <Route path="/gestao"      element={<UnderConstruction title="Gestão"      epic="EPIC-10" />} />
           </Route>
         </Routes>

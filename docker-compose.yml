@@ -124,6 +124,69 @@ services:
       retries: 5
       start_period: 10s
 
+  # ─── WhatsApp (Evolution API) — opcional, não sobe no "docker compose up" normal ───
+  # Subir:  docker compose --profile whatsapp up -d
+  # Onboarding local: WHATSAPP_ENABLED=true e WHATSAPP_EVOLUTION_API_KEY=pinsaude-dev-whatsapp
+  # (o resto em tools/deploy/whatsapp-runbook.md, seção "Ambiente local").
+  evolution-db:
+    image: postgres:16-alpine
+    container_name: pinsaude-evolution-db
+    profiles: [whatsapp]
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution_dev
+    volumes:
+      - evolution_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: pinsaude-evolution
+    profiles: [whatsapp]
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WHATSAPP_PORT:-8095}:8080"
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: http://127.0.0.1:${WHATSAPP_PORT:-8095}
+      AUTHENTICATION_API_KEY: ${WHATSAPP_EVOLUTION_API_KEY:-pinsaude-dev-whatsapp}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DEL_INSTANCE: "false"
+      LANGUAGE: pt-BR
+      LOG_LEVEL: ERROR,WARN,INFO
+      LOG_BAILEYS: error
+      TELEMETRY_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: Pin Saude DEV
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution_dev@evolution-db:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: pinsaude
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      RABBITMQ_ENABLED: "false"
+      WEBSOCKET_ENABLED: "false"
+    volumes:
+      - evolution_instances:/evolution/instances
+
 volumes:
   postgres_data:
   minio_data:
+  evolution_db:
+  evolution_instances:
